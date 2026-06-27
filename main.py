@@ -16,7 +16,7 @@ load_dotenv()
 
 
 # ── LLM ──────────────────────────────────
-llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
+llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
 # ── TOOLS ─────────────────────────────────
 tools = [fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review]
