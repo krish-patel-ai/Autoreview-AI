@@ -20,6 +20,12 @@ pr_url = st.text_input(
     "Enter GitHub PR URL",
     placeholder="https://github.com/owner/repo/pull/123"
 )
+github_token = st.text_input(
+    "GitHub Personal Access Token (Optional)",
+    type="password",
+    placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    help="Required only for private repositories. Leave blank for public repositories."
+)
 
 # ── BUTTON ────────────────────────────────
 if st.button("🔍 Review PR", type="primary"):
@@ -31,7 +37,13 @@ if st.button("🔍 Review PR", type="primary"):
     else:
         # show spinner while reviewing
         with st.spinner("🤖 Reviewing PR... this may take 30 seconds"):
-            result = review_pr_simple(pr_url)
+            try:
+                result = review_pr_simple(
+                    pr_url=pr_url,
+                    github_token=github_token or None
+                )
+            except Exception as e:
+                result = {"success": False, "error": f"Unexpected error: {str(e)}"}
 
         # if success
         if result["success"]:

@@ -10,7 +10,7 @@ from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from tools import fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review
+from tools import fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review, fetch_pr_data, format_pr_data
 
 load_dotenv()
 
@@ -53,7 +53,10 @@ agent_executor = AgentExecutor(
 # ─────────────────────────────────────────
 # MAIN REVIEW FUNCTION
 # ─────────────────────────────────────────
-def review_pr(pr_url: str) -> dict:
+def review_pr(
+    pr_url: str,
+    github_token: str | None = None
+) -> dict:
     """
     Main function to review a GitHub PR.
     Returns structured review result.
@@ -67,6 +70,7 @@ def review_pr(pr_url: str) -> dict:
         result = agent_executor.invoke({
             "input": f"""
 Please review this GitHub Pull Request: {pr_url}
+GitHub Token: {github_token if github_token else 'Not Provided'}
 
 Steps to follow:
 1. Fetch the PR diff using fetch_pr_diff
@@ -107,38 +111,64 @@ Provide a thorough code review focusing on:
 # SIMPLE REVIEW (no GitHub token needed)
 # For demo purposes
 # ─────────────────────────────────────────
-def review_pr_simple(pr_url: str) -> dict:
+def review_pr_simple(
+    pr_url: str,
+    github_token: str | None = None
+) -> dict:
     """
     Reviews PR without posting comments to GitHub.
-    Returns full analysis as text — good for demo.
+    Analyzes each changed file separately (instead of truncating the
+    whole diff to one 4000-char blob), and never lets a Groq/GitHub
+    error crash the caller — always returns a usable dict.
     """
     print(f"\n🔍 Fetching PR data...")
 
-    # Step 1: Fetch diff
-    diff_result = fetch_pr_diff.invoke(pr_url)
+    try:
+        # Step 1: Fetch structured PR data (real file list, not a string)
+        data = fetch_pr_data(
+    pr_url=pr_url,
+    github_token=github_token
+)
+        if not data["success"]:
+            return {"success": False, "error": data["error"], "review": None}
 
-    if diff_result.startswith("ERROR"):
-        return {"success": False, "error": diff_result, "review": None}
+        print(f"✅ PR fetched! {len(data['files'])} file(s) changed")
 
-    print("✅ PR fetched!")
-    print(f"\n🤖 Analyzing code...")
+        # Step 2: Analyze EACH file separately (cap at 8 files for demo speed)
+        per_file_analysis = []
+        files_to_review = data["files"][:8]
 
-    # Step 2: Analyze
-    analysis = analyze_diff.invoke(diff_result[:4000])
+        for f in files_to_review:
+            print(f"🤖 Analyzing {f['filename']}...")
+            file_block = (
+                f"--- {f['filename']} ({f['status']}) "
+                f"+{f['additions']}/-{f['deletions']} ---\n{f['patch']}"
+            )
+            try:
+                file_analysis = analyze_diff.invoke(file_block)
+            except Exception as e:
+                file_analysis = f"ERROR analyzing this file: {str(e)}"
+            per_file_analysis.append(f"## {f['filename']}\n{file_analysis}")
 
-    print("✅ Analysis complete!")
+        if not per_file_analysis:
+            analysis = "No file changes with diffs to analyze."
+        else:
+            analysis = "\n\n".join(per_file_analysis)
+        print("✅ Analysis complete!")
 
-    # Step 3: Generate final verdict
-    verdict_response = llm.invoke([
-        SystemMessage("You are a senior engineer. Give a final PR review verdict."),
-        HumanMessage(f"""
+        # Step 3: Generate final verdict from the per-file analyses
+        try:
+            verdict_response = llm.invoke([
+                SystemMessage("You are a senior engineer. Give a final PR review verdict."),
+                HumanMessage(f"""
 Based on this PR analysis, write a complete review report:
 
-PR DATA:
-{diff_result[:2000]}
+PR TITLE: {data['pr_title']}
+PR DESCRIPTION: {data['pr_description'][:500]}
+FILES CHANGED: {data['total_files']}
 
-ANALYSIS:
-{analysis}
+PER-FILE ANALYSIS:
+{analysis[:6000]}
 
 Write a professional review with:
 1. Overall verdict (APPROVE / REQUEST CHANGES)
@@ -146,16 +176,24 @@ Write a professional review with:
 3. Positive aspects
 4. Specific suggestions
 """)
-    ])
+            ])
+            verdict = verdict_response.content
+        except Exception as e:
+            verdict = f"Could not generate final verdict — LLM error: {str(e)}"
 
-    return {
-        "success":  True,
-        "pr_url":   pr_url,
-        "pr_data":  diff_result,
-        "analysis": analysis,
-        "verdict":  verdict_response.content,
-        "error":    None
-    }
+        return {
+            "success":  True,
+            "pr_url":   pr_url,
+            "pr_data":  format_pr_data(data),
+            "analysis": analysis,
+            "verdict":  verdict,
+            "error":    None
+        }
+
+    except Exception as e:
+        # Catch-all so an unexpected error (network, parsing, anything)
+        # never crashes app.py — it always gets a usable dict back
+        return {"success": False, "error": f"Unexpected error: {str(e)}", "review": None}
 
 # ─────────────────────────────────────────
 # RUN
@@ -165,7 +203,7 @@ if __name__ == "__main__":
     test_pr = "https://github.com/langchain-ai/langchain/pull/1"
 
     print("Mode: Simple review (no GitHub token needed for demo)")
-    result = review_pr_simple(test_pr)
+    result = review_pr_simple(test_pr, None)
 
     if result["success"]:
         print(f"\n{'='*60}")
