@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.venv
+venv
+pr_review_env
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+build
+*.egg-info
+tests
+eval
+.DS_Store

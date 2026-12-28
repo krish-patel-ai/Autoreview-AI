@@ -1,0 +1,30 @@
+# docker compose up --build
+#   UI:  http://localhost:8501
+#   API: http://localhost:8000/docs
+services:
+  ui:
+    build: .
+    image: autoreview-ai
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: autoreview-ai
+    command: ["uvicorn", "autoreview.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
