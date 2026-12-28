@@ -1,0 +1,14 @@
+# Test and lint tooling. Installs the runtime pins except Streamlit (the UI is not imported by tests).
+-c requirements.txt
+langchain
+langchain-core
+langchain-groq
+langchain-text-splitters
+groq
+httpx
+PyGithub
+pydantic
+python-dotenv
+fastapi
+pytest==8.3.4
+ruff==0.8.4

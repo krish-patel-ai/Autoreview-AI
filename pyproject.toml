@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoreview-ai"
+version = "0.2.0"
+description = "LLM pull request reviewer: structured findings, batched inline comments, GitHub Action, CLI and API."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+# Core runtime for the CLI / GitHub Action. Exact pins live in requirements.txt;
+# the action installs with `-c requirements.txt` so it gets the same versions.
+dependencies = [
+    "langchain>=0.2.17,<0.3",
+    "langchain-core>=0.2.43,<0.3",
+    "langchain-groq>=0.1.10,<0.2",
+    "PyGithub>=2.3,<3",
+    "pydantic>=2.7,<3",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115,<1", "uvicorn>=0.30"]
+ui = ["streamlit>=1.41,<2"]
+
+[project.scripts]
+autoreview = "autoreview.cli:main"
+
+[tool.setuptools]
+packages = ["autoreview"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = [".venv", "pr_review_env"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E203"]
+
+[tool.ruff.lint.per-file-ignores]
+# column-aligned dict literals in the original code style
+"autoreview/github_client.py" = ["E241"]
+"main.py" = ["E241"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
