@@ -35,7 +35,7 @@ def findings_table(findings: list[Finding], with_suggestion: bool = False) -> st
     header = "| Severity | Category | File | Line | Finding |"
     sep = "|---|---|---|---|---|"
     if with_suggestion:
-        header = header[:-1] + " Suggestion |"
+        header += " Suggestion |"
         sep += "---|"
     rows = [header, sep]
     for f in sort_findings(findings):
