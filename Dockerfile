@@ -13,6 +13,7 @@ RUN pip install -r requirements.txt
 
 COPY autoreview/ autoreview/
 COPY app.py main.py tools.py ./
+COPY .streamlit/ .streamlit/
 
 RUN useradd --create-home --uid 1000 appuser && chown -R appuser /app
 USER appuser
