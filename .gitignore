@@ -1,6 +1,8 @@
 .env
-_pycache_/
+__pycache__/
+*.pyc
 *.zip
 best_model/
-*.pyc
 pr_review_env/
+.venv/
+.DS_Store
