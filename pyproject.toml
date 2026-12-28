@@ -39,6 +39,10 @@ extend-exclude = [".venv", "pr_review_env"]
 select = ["E", "F", "I", "B"]
 ignore = ["E203"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency markers are meant to be used as argument defaults
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query"]
+
 [tool.ruff.lint.per-file-ignores]
 # column-aligned dict literals in the original code style
 "autoreview/github_client.py" = ["E241"]
@@ -49,3 +53,4 @@ ignore = ["E203"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = ["ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning"]
