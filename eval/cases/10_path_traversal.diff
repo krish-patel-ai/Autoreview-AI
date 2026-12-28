@@ -1,0 +1,10 @@
+@@ -4,4 +4,9 @@
+ const router = express.Router();
+ const UPLOAD_DIR = path.join(__dirname, "uploads");
+ 
++router.get("/files", (req, res) => {
++  const filePath = path.join(UPLOAD_DIR, req.query.name);
++  res.sendFile(filePath);
++});
++
+ module.exports = router;

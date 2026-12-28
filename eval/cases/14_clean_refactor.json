@@ -1,0 +1,9 @@
+{
+  "id": "clean_refactor",
+  "filename": "billing/totals.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Extract tax calculation",
+  "clean": true,
+  "bugs": []
+}

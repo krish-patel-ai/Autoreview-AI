@@ -1,0 +1,10 @@
+@@ -8,3 +8,9 @@
+ def get_user_by_id(conn, user_id):
+     cur = conn.execute("SELECT id, name, email FROM users WHERE id = ?", (user_id,))
+     return cur.fetchone()
++
++
++def find_users_by_name(conn, name):
++    query = f"SELECT id, name, email FROM users WHERE name LIKE '%{name}%'"
++    cur = conn.execute(query)
++    return cur.fetchall()

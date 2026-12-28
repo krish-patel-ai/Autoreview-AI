@@ -1,0 +1,14 @@
+@@ -1,3 +1,11 @@
++def subtotal(items):
++    return sum(item.price * item.qty for item in items)
++
++
++def tax(amount, tax_rate):
++    return amount * tax_rate
++
++
+ def total(items, tax_rate):
+-    subtotal = sum(i.price * i.qty for i in items)
+-    return round(subtotal + subtotal * tax_rate, 2)
++    base = subtotal(items)
++    return round(base + tax(base, tax_rate), 2)

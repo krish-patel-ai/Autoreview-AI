@@ -1,0 +1,23 @@
+{
+  "id": "unchecked_none",
+  "filename": "accounts/service.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Send password reset email",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 11,
+      "category": "bug",
+      "severity": "medium",
+      "label": "find_user_by_email can return None (unchecked)",
+      "keywords": [
+        "none",
+        "null",
+        "attributeerror",
+        "not found",
+        "exist"
+      ]
+    }
+  ]
+}

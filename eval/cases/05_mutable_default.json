@@ -1,0 +1,20 @@
+{
+  "id": "mutable_default",
+  "filename": "notes/tags.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Allow tagging notes",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 2,
+      "category": "bug",
+      "severity": "medium",
+      "label": "Mutable default argument shared between instances",
+      "keywords": [
+        "mutable",
+        "default"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "wrong_comparison",
+  "filename": "auth/permissions.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add admin check",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 6,
+      "category": "bug",
+      "severity": "medium",
+      "label": "Identity comparison with a string literal",
+      "keywords": [
+        "identity",
+        "==",
+        "literal",
+        "comparison"
+      ]
+    }
+  ]
+}

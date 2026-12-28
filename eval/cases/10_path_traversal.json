@@ -1,0 +1,22 @@
+{
+  "id": "path_traversal",
+  "filename": "server/files.js",
+  "language": "javascript",
+  "status": "modified",
+  "title": "Serve uploaded files",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 8,
+      "category": "security",
+      "severity": "high",
+      "label": "Path traversal from user-controlled file name",
+      "keywords": [
+        "traversal",
+        "path",
+        "../",
+        "directory"
+      ]
+    }
+  ]
+}

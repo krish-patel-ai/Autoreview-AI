@@ -1,0 +1,14 @@
+@@ -0,0 +1,13 @@
++import pytest
++
++from text.slugify import slugify
++
++
++@pytest.mark.parametrize("text,expected", [
++    ("Hello World", "hello-world"),
++    ("  spaced  out  ", "spaced-out"),
++    ("Already-slugged", "already-slugged"),
++    ("", ""),
++])
++def test_slugify(text, expected):
++    assert slugify(text) == expected

@@ -1,0 +1,9 @@
+{
+  "id": "clean_context_manager",
+  "filename": "config/files.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Close files reliably when reading config",
+  "clean": true,
+  "bugs": []
+}

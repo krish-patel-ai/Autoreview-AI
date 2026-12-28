@@ -1,0 +1,9 @@
+@@ -1,2 +1,8 @@
+ def is_owner(user, resource):
+     return resource.owner_id == user.id
++
++
++def can_delete(user, resource):
++    if user.role is "admin":
++        return True
++    return is_owner(user, resource)

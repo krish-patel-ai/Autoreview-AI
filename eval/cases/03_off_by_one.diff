@@ -1,0 +1,12 @@
+@@ -2,3 +2,11 @@
+     if not values:
+         return 0.0
+     return sum(values) / len(values)
++
++
++def window_sums(values, size):
++    """Sum of every consecutive window of `size` values."""
++    sums = []
++    for start in range(len(values) - size + 2):
++        sums.append(sum(values[start:start + size]))
++    return sums

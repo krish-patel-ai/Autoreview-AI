@@ -1,0 +1,9 @@
+{
+  "id": "clean_parameterized_query",
+  "filename": "app/orders.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add order lookup by customer",
+  "clean": true,
+  "bugs": []
+}

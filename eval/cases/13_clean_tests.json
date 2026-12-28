@@ -1,0 +1,9 @@
+{
+  "id": "clean_tests",
+  "filename": "tests/test_slugify.py",
+  "language": "python",
+  "status": "added",
+  "title": "Add tests for slugify",
+  "clean": true,
+  "bugs": []
+}

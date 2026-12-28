@@ -1,0 +1,14 @@
+@@ -1,6 +1,12 @@
+-from api.db import fetch_user
++from api.db import fetch_orders, fetch_user
+ 
+ 
+ async def get_user(request):
+     user = await fetch_user(request.path_params["id"])
+     return {"id": user.id, "name": user.name}
++
++
++async def get_profile(request):
++    user = await fetch_user(request.path_params["id"])
++    orders = fetch_orders(user.id)
++    return {"id": user.id, "name": user.name, "order_count": len(orders)}

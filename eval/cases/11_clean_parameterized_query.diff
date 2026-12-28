@@ -1,0 +1,12 @@
+@@ -4,3 +4,11 @@
+ def get_order(conn, order_id):
+     cur = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,))
+     return cur.fetchone()
++
++
++def get_orders_for_customer(conn, customer_id, limit=50):
++    cur = conn.execute(
++        "SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT ?",
++        (customer_id, limit),
++    )
++    return cur.fetchall()

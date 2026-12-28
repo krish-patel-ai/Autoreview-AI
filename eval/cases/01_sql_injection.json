@@ -1,0 +1,21 @@
+{
+  "id": "sql_injection",
+  "filename": "app/users.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add lookup of users by name",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 14,
+      "category": "security",
+      "severity": "critical",
+      "label": "SQL injection via f-string query",
+      "keywords": [
+        "sql",
+        "injection",
+        "parameter"
+      ]
+    }
+  ]
+}

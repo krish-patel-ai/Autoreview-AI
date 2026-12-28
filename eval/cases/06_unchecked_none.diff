@@ -1,0 +1,10 @@
+@@ -4,3 +4,9 @@
+ 
+ def user_exists(email):
+     return find_user_by_email(email) is not None
++
++
++def send_reset_email(email, token):
++    user = find_user_by_email(email)
++    send_mail(user.email, "Reset your password", f"Hi {user.first_name}, use code {token}.")
++    return True

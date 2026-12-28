@@ -1,0 +1,21 @@
+{
+  "id": "command_injection",
+  "filename": "ops/network.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add host reachability check",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 5,
+      "category": "security",
+      "severity": "critical",
+      "label": "Command injection through shell=True",
+      "keywords": [
+        "shell",
+        "injection",
+        "command"
+      ]
+    }
+  ]
+}

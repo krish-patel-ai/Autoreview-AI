@@ -1,0 +1,21 @@
+{
+  "id": "missing_await",
+  "filename": "api/handlers.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add profile endpoint",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 11,
+      "category": "bug",
+      "severity": "high",
+      "label": "Missing await on async call",
+      "keywords": [
+        "await",
+        "coroutine",
+        "async"
+      ]
+    }
+  ]
+}

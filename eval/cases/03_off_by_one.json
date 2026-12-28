@@ -1,0 +1,24 @@
+{
+  "id": "off_by_one",
+  "filename": "analytics/stats.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Add moving sum helper",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 10,
+      "category": "bug",
+      "severity": "high",
+      "label": "Off-by-one: produces a short final window",
+      "keywords": [
+        "off-by-one",
+        "off by one",
+        "range",
+        "window",
+        "+ 1",
+        "+1"
+      ]
+    }
+  ]
+}

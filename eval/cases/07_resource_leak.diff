@@ -1,0 +1,10 @@
+@@ -2,3 +2,9 @@
+ import os
+ 
+ DEFAULT_PATH = os.path.join(os.path.dirname(__file__), "settings.json")
++
++
++def load_settings(path=DEFAULT_PATH):
++    fh = open(path, encoding="utf-8")
++    data = json.load(fh)
++    return data

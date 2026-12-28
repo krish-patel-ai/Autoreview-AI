@@ -1,0 +1,22 @@
+{
+  "id": "resource_leak",
+  "filename": "config/loader.py",
+  "language": "python",
+  "status": "modified",
+  "title": "Load settings from JSON files",
+  "clean": false,
+  "bugs": [
+    {
+      "line": 8,
+      "category": "bug",
+      "severity": "medium",
+      "label": "File handle is never closed",
+      "keywords": [
+        "close",
+        "leak",
+        "with ",
+        "context manager"
+      ]
+    }
+  ]
+}
