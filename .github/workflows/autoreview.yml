@@ -1,0 +1,58 @@
+# Reviews every pull request in this repository with the action defined in ./action.yml.
+#
+# Security: this uses `pull_request`, NOT `pull_request_target`.
+# - `pull_request_target` runs with the base repository's secrets and a write token even for
+#   PRs from forks. Combined with checking out the PR, that lets untrusted PR code run with
+#   secrets (a "pwn request").
+# - With `pull_request`, fork PRs get no secrets and a read-only token, so the job below skips
+#   itself when GROQ_API_KEY is not available. Same-repo PRs come from people who already
+#   have write access.
+# - The reviewer itself only reads the diff through the GitHub API; it never runs, imports
+#   or installs code from the PR. (`uses: ./` does run this repository's own action from the
+#   PR branch, which is intended here: it dogfoods changes to the action, and the case where
+#   that branch is untrusted, a fork, gets no secrets.)
+name: AutoReview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: autoreview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check for GROQ_API_KEY
+        id: gate
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GROQ_API_KEY is not available (fork PR, Dependabot PR, or secret not set). Skipping AutoReview."
+            echo "AutoReview skipped: GROQ_API_KEY is not available to this run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out the action
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: AutoReview AI
+        if: steps.gate.outputs.enabled == 'true'
+        uses: ./
+        with:
+          groq_api_key: ${{ secrets.GROQ_API_KEY }}
+          max_files: "10"
+          fail_on: none

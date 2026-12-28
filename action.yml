@@ -1,0 +1,86 @@
+name: AutoReview AI
+description: >
+  LLM pull request review: structured findings per file, posted as one GitHub review
+  with inline comments on changed lines, plus a findings table in the job summary.
+author: krish-patel-ai
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  groq_api_key:
+    description: Groq API key (store it as a repository secret, e.g. GROQ_API_KEY).
+    required: true
+  github_token:
+    description: Token used to read the PR and post the review. Needs pull-requests write.
+    required: false
+    default: ${{ github.token }}
+  max_files:
+    description: Most changed files to analyze. Code files and larger changes are picked first.
+    required: false
+    default: "8"
+  max_comments:
+    description: Most inline comments; further findings go into the review body.
+    required: false
+    default: "20"
+  fail_on:
+    description: "Fail the check when findings reach this severity: none, high or critical."
+    required: false
+    default: none
+  model:
+    description: Groq model name.
+    required: false
+    default: openai/gpt-oss-120b
+  post:
+    description: Post the review to the PR ("true"/"false"). With "false" only the job summary is written.
+    required: false
+    default: "true"
+  pr_url:
+    description: PR to review. Defaults to the PR that triggered the workflow.
+    required: false
+    default: ""
+
+outputs:
+  verdict:
+    description: APPROVE, COMMENT or REQUEST_CHANGES (a posted review never approves; APPROVE is posted as COMMENT).
+    value: ${{ steps.review.outputs.verdict }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.review.outputs.findings }}
+  review_url:
+    description: URL of the posted review, if any.
+    value: ${{ steps.review.outputs.review_url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install AutoReview AI
+      shell: bash
+      run: |
+        python -m pip install --disable-pip-version-check --quiet \
+          -c "$GITHUB_ACTION_PATH/requirements.txt" "$GITHUB_ACTION_PATH"
+
+    - name: Review pull request
+      id: review
+      shell: bash
+      # Inputs are passed through env, never interpolated into the script, so PR-controlled
+      # text cannot be injected into the shell.
+      env:
+        GROQ_API_KEY: ${{ inputs.groq_api_key }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        AUTOREVIEW_MODEL: ${{ inputs.model }}
+        INPUT_MAX_FILES: ${{ inputs.max_files }}
+        INPUT_MAX_COMMENTS: ${{ inputs.max_comments }}
+        INPUT_FAIL_ON: ${{ inputs.fail_on }}
+        INPUT_POST: ${{ inputs.post }}
+        INPUT_PR_URL: ${{ inputs.pr_url }}
+      run: |
+        args=(review --max-files "$INPUT_MAX_FILES" --max-comments "$INPUT_MAX_COMMENTS" --fail-on "$INPUT_FAIL_ON")
+        if [ "$INPUT_POST" = "true" ]; then args+=(--post); fi
+        if [ -n "$INPUT_PR_URL" ]; then args+=("$INPUT_PR_URL"); fi
+        python -m autoreview "${args[@]}" --output "$RUNNER_TEMP/autoreview.md"
