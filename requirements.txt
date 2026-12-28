@@ -13,3 +13,8 @@ python-dotenv==1.0.1
 fastapi==0.115.6
 uvicorn==0.32.1
 streamlit==1.41.1
+# Streamlit pulls in pyarrow and pandas without upper bounds; recent pyarrow needs NumPy 2,
+# but langchain 0.2.x requires NumPy < 2 on Python < 3.12. Pin a set that works together.
+numpy==1.26.4
+pandas==2.2.3
+pyarrow==17.0.0
