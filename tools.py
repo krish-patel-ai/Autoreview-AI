@@ -2,6 +2,7 @@
 
 import os
 import re
+from contextvars import ContextVar
 from github import Github
 from dotenv import load_dotenv
 from langchain.tools import tool
@@ -12,12 +13,29 @@ load_dotenv()
 # ── LLM ──────────────────────────────────
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
+# ── GITHUB TOKEN ──────────────────────────
+# The token is held in a context variable for the current review, never
+# placed in a prompt or a tool argument, so it is not sent to the LLM.
+_github_token: ContextVar[str | None] = ContextVar("github_token", default=None)
+
+
+def set_request_token(token: str | None):
+    """Set the GitHub token for the current review. Returns a reset handle."""
+    return _github_token.set(token or None)
+
+
+def reset_request_token(handle) -> None:
+    _github_token.reset(handle)
+
+
+def resolve_token(explicit: str | None = None) -> str | None:
+    """Explicit argument first, then the per-review token, then GITHUB_TOKEN."""
+    return explicit or _github_token.get() or os.environ.get("GITHUB_TOKEN") or None
+
+
 # ── GITHUB CLIENT ─────────────────────────
 def get_github_client(github_token: str | None = None):
-    if github_token:
-        return Github(github_token)
-
-    token = os.environ.get("GITHUB_TOKEN", "")
+    token = resolve_token(github_token)
     return Github(token) if token else Github()
 
 # ─────────────────────────────────────────
@@ -98,13 +116,13 @@ FILES CHANGED:
 # TOOL 1 — FETCH PR DIFF
 # ─────────────────────────────────────────
 @tool
-def fetch_pr_diff(pr_url: str, github_token: str | None = None) -> str:
+def fetch_pr_diff(pr_url: str) -> str:
     """
     Fetches the diff and metadata from a GitHub Pull Request URL.
     Returns structured info: PR title, description, commit SHA, changed files and their diffs.
     Input: GitHub PR URL like https://github.com/owner/repo/pull/123
     """
-    data = fetch_pr_data(pr_url, github_token)
+    data = fetch_pr_data(pr_url)
     if not data["success"]:
         return f"ERROR: {data['error']}"
     return format_pr_data(data)
@@ -156,7 +174,7 @@ Focus on real issues, not nitpicks.
 # TOOL 3 — POST INLINE COMMENTS
 # ─────────────────────────────────────────
 @tool
-def post_inline_comment(comment_data: str, github_token: str | None = None) -> str:
+def post_inline_comment(comment_data: str) -> str:
     """
     Posts an inline review comment on a GitHub PR.
     Input format: 'owner|repo|pr_number|commit_sha|filename|line_number|comment_body'
@@ -175,6 +193,7 @@ def post_inline_comment(comment_data: str, github_token: str | None = None) -> s
         line       = int(parts[5].strip())
         body       = "|".join(parts[6:]).strip()
 
+        github_token = resolve_token()
         if not github_token:
             return "ERROR: GitHub token required to post comments"
 
@@ -199,7 +218,7 @@ def post_inline_comment(comment_data: str, github_token: str | None = None) -> s
 # TOOL 4 — POST OVERALL REVIEW
 # ─────────────────────────────────────────
 @tool
-def post_overall_review(review_data: str, github_token: str | None = None) -> str:
+def post_overall_review(review_data: str) -> str:
     """
     Posts an overall PR review (approve or request changes) on GitHub.
     Input format: 'owner|repo|pr_number|APPROVE or REQUEST_CHANGES|summary_body'
@@ -216,6 +235,7 @@ def post_overall_review(review_data: str, github_token: str | None = None) -> st
         if event not in ("APPROVE", "REQUEST_CHANGES", "COMMENT"):
             event = "COMMENT"
 
+        github_token = resolve_token()
         if not github_token:
             return "Review NOT posted (GitHub token missing)"
 

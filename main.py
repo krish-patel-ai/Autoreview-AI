@@ -10,7 +10,10 @@ from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from tools import fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review, fetch_pr_data, format_pr_data
+from tools import (
+    fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review,
+    fetch_pr_data, format_pr_data, set_request_token, reset_request_token,
+)
 
 load_dotenv()
 
@@ -66,11 +69,12 @@ def review_pr(
     print(f"📎 PR: {pr_url}")
     print("="*60)
 
+    token_handle = set_request_token(github_token)
     try:
         result = agent_executor.invoke({
             "input": f"""
 Please review this GitHub Pull Request: {pr_url}
-GitHub Token: {github_token if github_token else 'Not Provided'}
+GitHub token available for posting: {'yes' if github_token else 'no'}
 
 Steps to follow:
 1. Fetch the PR diff using fetch_pr_diff
@@ -106,6 +110,8 @@ Provide a thorough code review focusing on:
             "review":  None,
             "error":   error_msg
         }
+    finally:
+        reset_request_token(token_handle)
 
 # ─────────────────────────────────────────
 # SIMPLE REVIEW (no GitHub token needed)

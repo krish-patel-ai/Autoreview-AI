@@ -1,171 +1,66 @@
-# 🤖 AutoReview AI — Autonomous GitHub PR Reviewer
+# AutoReview AI
 
-> AI agent that autonomously reviews GitHub Pull Requests, detects bugs, security issues, and posts inline comments directly on GitHub.
+**An LLM pull request reviewer: give it a GitHub PR URL and it reads the diff file by file, reports bugs, security issues and style problems, and gives an overall verdict. With a token, the agent mode can post the review back to GitHub as inline comments.**
 
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/agents-LangChain-1C3C3C)
+![PyGithub](https://img.shields.io/badge/GitHub%20API-PyGithub-181717?logo=github)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 
+[Live demo on Hugging Face Spaces](https://huggingface.co/spaces/Krishp1/Autoreview-AI) (sleeps when idle)
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue)
+## Two modes
 
+| Mode | Entry point | What happens | Writes to GitHub |
+|---|---|---|---|
+| **Report** (used by the web UI) | `review_pr_simple()` | Fetches the PR, analyzes up to 8 changed files one at a time, then asks the model for an overall verdict built from the per-file findings | No |
+| **Agent** | `review_pr()` | A LangChain tool-calling agent decides which tools to call: fetch, analyze, post inline comments, post the final review | Yes, when a token is given |
 
-
-
-![LangChain](https://img.shields.io/badge/LangChain-latest-green)
-
-
-
-
-![Groq](https://img.shields.io/badge/Groq-LLaMA3.3-orange)
-
-
-
-
-![License](https://img.shields.io/badge/License-MIT-yellow)
-
-
-
----
-
-## 🚀 What it does
-
-Paste a GitHub PR URL → AutoReview AI:
-
-1. **Fetches** the full PR diff and metadata from GitHub
-2. **Analyzes** each changed file for bugs, security issues, style problems
-3. **Posts inline comments** on specific lines directly on GitHub
-4. **Posts overall verdict** — APPROVE or REQUEST CHANGES
-
-All autonomously. Zero human intervention.
-
----
-
-## Check it out
-[Try here](https://huggingface.co/spaces/Krishp1/Autoreview-AI)
-
----
-
-## 🎯 Demo
-
-```
-Input:  https://github.com/owner/repo/pull/123
-
-Output:
-BUGS:
-- Line 47: Unhandled exception in payment processing loop
-
-SECURITY:
-- Line 23: API key hardcoded in source code
-
-VERDICT: REQUEST CHANGES
+```mermaid
+flowchart LR
+    URL[PR URL] --> F[fetch_pr_diff<br/>PyGithub: metadata + per-file patches]
+    F --> A[analyze_diff<br/>one LLM call per file]
+    A --> V[Verdict<br/>APPROVE / REQUEST CHANGES]
+    A -. agent mode .-> IC[post_inline_comment]
+    V -. agent mode .-> OR[post_overall_review]
 ```
 
----
+## Design notes
 
-## 🛠️ Tech Stack
+- **Per-file analysis instead of one big prompt.** Early versions truncated the whole diff to a single block; reviewing each file separately keeps context relevant and makes failures local (one bad file does not sink the review).
+- **Errors never crash the UI.** Every GitHub or LLM failure is caught and returned as a structured result, so the Streamlit app always has something to show.
+- **Bounded input.** Patches are capped per file and the report mode reviews at most 8 files, which keeps latency and token use predictable on large PRs.
+- **Unknown review events fall back to `COMMENT`** rather than approving by accident.
 
-| Component | Technology |
-|---|---|
-| Agent Framework | LangChain Tool Calling Agent |
-| LLM | Groq — LLaMA 3.3 70B (temperature=0) |
-| GitHub Integration | PyGithub |
-| Tools | fetch_pr_diff, analyze_diff, post_inline_comment, post_overall_review |
-| Environment | Python-dotenv |
+## Quick start
 
----
-
-## ⚙️ Architecture
-
-```
-PR URL
-  ↓
-fetch_pr_diff      → Extracts diff, metadata, changed files
-  ↓
-analyze_diff       → LLM reviews each file (bugs, security, style)
-  ↓
-post_inline_comment → Posts specific line comments on GitHub
-  ↓
-post_overall_review → APPROVE or REQUEST CHANGES verdict
-```
-
----
-
-## 🔧 Setup
+**Requirements:** Python 3.10+, a [Groq API key](https://console.groq.com), and optionally a GitHub token (needed for private repos and for posting comments).
 
 ```bash
-# Clone
-git clone https://github.com/Krishp1/AutoReview-AI
-cd AutoReview-AI
-
-# Install
+git clone https://github.com/krish-patel-ai/Autoreview-AI.git
+cd Autoreview-AI
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+echo "GROQ_API_KEY=your_key_here" > .env
 
-# Environment
-cp .env.example .env
-# Add your keys:
-# GROQ_API_KEY=your_key
-# GITHUB_TOKEN=your_token
-
-# Run
-python main.py
+streamlit run app.py      # paste a PR URL in the browser
+python main.py            # reviews a sample public PR in the terminal
 ```
 
----
+## Project structure
 
-## 📁 Project Structure
-
-```
-AutoReview-AI/
-├── main.py          # Agent executor + review functions
-├── tools.py         # LangChain tools (fetch, analyze, post)
-├── requirements.txt
-└── .env
+```text
+├── app.py        Streamlit UI (report mode)
+├── main.py       Agent setup, review_pr() and review_pr_simple()
+└── tools.py      GitHub fetch, per-file analysis, comment and review posting tools
 ```
 
----
+## Stack
 
-## 💡 Key Features
+LangChain tool-calling agent · Groq (`openai/gpt-oss-120b`) · PyGithub · Streamlit
 
-- **Autonomous 4-step pipeline** — no human intervention needed
-- **Inline GitHub comments** — posts directly on specific lines
-- **Structured review format** — Bugs / Security / Style / Suggestions
-- **Demo mode** — works without GitHub token for portfolio showcase
-- **Rate limit safe** — handles large PRs with file/patch size limits
+## Limitations and roadmap
 
----
-
-## 📊 Example Output
-
-```
-🔍 AutoReview AI starting review...
-📎 PR: https://github.com/langchain-ai/langchain/pull/1
-
-✅ PR fetched — 3 files changed
-🤖 Analyzing code...
-
-BUGS: None
-SECURITY:
-- Line 12: Sensitive data exposed in logs
-STYLE:
-- Missing docstrings on public functions
-VERDICT: REQUEST_CHANGES
-
-✅ Review posted to GitHub
-```
-
----
-
-## 🧠 Built With
-
-- [LangChain](https://langchain.com) — Agent framework
-- [Groq](https://groq.com) — Ultra-fast LLM inference  
-- [PyGithub](https://pygithub.readthedocs.io) — GitHub API wrapper
-
----
-
-## 👤 Author
-
-**Krish Patel** — AI Engineer  
-[GitHub](https://github.com/krish-patel-ai) • [LinkedIn](https://www.linkedin.com/in/krish-patel-4951713b3/)
-
----
-
-*Built as part of AI Engineer Portfolio — targeting Bangalore AI startups*
+- Inline comments target a line in the new file; lines outside the diff hunk are rejected by GitHub.
+- Large PRs are only partly reviewed (8 files in report mode).
+- Next: run as a GitHub Action on `pull_request` events, and add a small evaluation set of PRs with known bugs to measure catch rate.
