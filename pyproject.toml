@@ -43,6 +43,8 @@ ignore = ["E203"]
 # column-aligned dict literals in the original code style
 "autoreview/github_client.py" = ["E241"]
 "main.py" = ["E241"]
+# long literal fixtures (diffs, JSON) read better unwrapped
+"tests/*" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
